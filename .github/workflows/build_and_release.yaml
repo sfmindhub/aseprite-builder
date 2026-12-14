@@ -76,7 +76,17 @@ jobs:
           Invoke-WebRequest -Uri $url -OutFile $zip
           Expand-Archive -LiteralPath $zip -DestinationPath (Join-Path $PWD 'skia') -Force
           Remove-Item -LiteralPath $zip
-      - uses: aseprite/get-ninja@main
+      # aseprite/get-ninja@main depends on `unzip`, which Git Bash on Windows lacks.
+      - name: Install Ninja
+        shell: pwsh
+        run: |
+          $url = 'https://github.com/ninja-build/ninja/releases/download/v1.12.1/ninja-win.zip'
+          $zip = Join-Path $env:RUNNER_TEMP 'ninja-win.zip'
+          $dir = Join-Path $env:RUNNER_TEMP 'ninja'
+          Invoke-WebRequest -Uri $url -OutFile $zip
+          Expand-Archive -LiteralPath $zip -DestinationPath $dir -Force
+          $dir | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+          & (Join-Path $dir 'ninja.exe') --version
       - uses: ilammy/msvc-dev-cmd@v1.13.0
       - name: Generating Makefiles
         shell: bash
